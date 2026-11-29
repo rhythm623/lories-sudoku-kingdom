@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hidden Cat Kingdom</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#fff0f5;color:#69465e;
+ font-family:system-ui,sans-serif;text-align:center;
+}
+main{max-width:460px;margin:auto;padding:16px}
+h1{font-size:26px;margin:8px 0}
+button,a{
+ font:inherit;border:0;border-radius:12px;
+ padding:12px;background:white;color:#69465e;
+ cursor:pointer;text-decoration:none;
+ touch-action:manipulation;
+}
+.top{display:flex;justify-content:space-between;align-items:center}
+.stats{
+ display:flex;justify-content:space-around;
+ background:white;border-radius:16px;
+ padding:14px;margin:14px 0;font-weight:bold;
+}
+#board{display:grid;gap:4px;margin:16px 0}
+.tile{
+ aspect-ratio:1;padding:0;border-radius:7px;
+ font-size:clamp(18px,7vw,36px);
+ font-weight:bold;color:white;
+ display:flex;align-items:center;justify-content:center;
+ user-select:none;-webkit-user-select:none;
+ touch-action:manipulation;
+}
+.rules{
+ background:white;padding:12px;border-radius:16px;
+ font-size:13px;line-height:1.7;
+}
+.controls{
+ display:flex;gap:8px;justify-content:center;
+ margin:12px 0;flex-wrap:wrap;
+}
+#message{min-height:44px;font-weight:bold}
+#next{background:#9863bd;color:white;width:100%}
+footer{font-size:12px;margin:20px 0}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<a href="index.html">🏠 Menu</a>
+<span>👑 Kitty Kingdom</span>
+</div>
+<div style="font-size:48px">🐱</div>
+<h1>Hidden Cat Kingdom</h1>
+<p>Every kitty needs its own space!</p>
+<div class="stats">
+<span>Level <b id="level">1</b></span>
+<span id="hearts">❤️❤️❤️</span>
+<span id="count">🐱 0/4</span>
+</div>
+<div class="rules">
+One cat per color, row and column.<br>
+Cats cannot touch, even diagonally.<br>
+Tap once to mark ✕. Double-tap to find a cat.
+</div>
+<div id="board"></div>
+<p id="message" aria-live="polite">Find the hidden kitties!</p>
+<div class="controls">
+<button onclick="hint()">💡 Hint (<span id="hints">3</span>)</button>
+<button onclick="retry()">🔄 Retry</button>
+</div>
+<button id="next" hidden onclick="nextLevel()">Next Level 🐾</button>
+<footer>Made especially for Lorie ❤️<br>
+Project 623 • Lorie's Games • v2.0</footer>
+</main>
+<script>
+const KEY="lories-hidden-cats-v2";
+const colors=[
+ "#df83c5","#72b9a0","#779fdb","#e7b45b",
+ "#d88b62","#a38bd4","#d77c91","#62b7c5"
+];
+const el=id=>document.getElementById(id);
+let level=1,n=4,regions=[],cats=[];
+let marks=[],found=[],wrong=[],hearts=3,hints=3;
+let last=-1,lastTime=0,timer=null;
+let message="Find the hidden kitties!";
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){
+ let j=Math.floor(Math.random()*(i+1));
+ [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+function neighbors(i){
+ let r=Math.floor(i/n),c=i%n,a=[];
+ if(r>0)a.push(i-n);
+ if(r<n-1)a.push(i+n);
+ if(c>0)a.push(i-1);
+ if(c<n-1)a.push(i+1);
+ return a;
+}
+function countSolutions(){
+ let total=0,cols=new Set(),used=new Set();
+ function walk(r,prev){
+ if(total>=2)return;
+ if(r===n){total++;return}
+ for(let c=0;c<n;c++){
+ let g=regions[r*n+c];
+ if(cols.has(c)||used.has(g))continue;
+ if(r>0&&Math.abs(c-prev)<=1)continue;
+ cols.add(c);used.add(g);
+ walk(r+1,c);
+ cols.delete(c);used.delete(g);
+ }
+ }
+ walk(0,-10);
+ return total;
+}
+function generate(){
+ n=level<=3?4:level<=7?5:level<=12?6:level<=20?7:8;
+ for(let attempt=0;attempt<500;attempt++){
+ let p=shuffle(Array.from({length:n},(_,i)=>i));
+ if(p.some((c,r)=>r>0&&Math.abs(c-p[r-1])<=1))continue;
+ cats=p.map((c,r)=>r*n+c);
+ regions=Array(n*n).fill(-1);
+ cats.forEach((i,r)=>regions[i]=r);
+ let remaining=n*n-n;
+ while(remaining>0){
+ let edges=[];
+ for(let i=0;i<n*n;i++){
+ if(regions[i]<0)continue;
+ for(let j of neighbors(i)){
+ if(regions[j]<0)edges.push([i,j]);
+ }
+ }
+ let [a,b]=edges[Math.floor(Math.random()*edges.length)];
+ regions[b]=regions[a];remaining--;
+ }
+ if(countSolutions()===1)return;
+ }
+ // Safe fallback: generate a unique 4x4 puzzle.
+ n=4;
+ cats=[1,7,8,14];
+ regions=[
+ 0,0,0,1,
+ 2,0,1,1,
+ 2,2,3,1,
+ 2,3,3,3
+ ];
+ if(countSolutions()!==1){
+ regions=[
+ 0,0,1,1,
+ 2,0,1,1,
+ 2,2,3,3,
+ 2,3,3,3
+ ];
+ }
+}
+function reset(){
+ clearTimeout(timer);last=-1;
+ marks=[];found=[];wrong=[];
+ hearts=3;hints=3;
+ message="Find the hidden kitties!";
+ render();save();
+}
+function render(){
+ el("level").textContent=level;
+ el("hearts").textContent=
+ "❤️".repeat(hearts)+"🩶".repeat(3-hearts);
+ el("count").textContent="🐱 "+found.length+"/"+n;
+ el("hints").textContent=hints;
+ el("message").textContent=message;
+ el("next").hidden=found.length!==n;
+ let board=el("board");
+ board.style.gridTemplateColumns=`repeat(${n},1fr)`;
+ board.innerHTML="";
+ for(let i=0;i<n*n;i++){
+ let b=document.createElement("button");
+ b.className="tile";
+ b.style.background=colors[regions[i]];
+ b.textContent=found.includes(i)?"🐱":
+ wrong.includes(i)?"💔":
+ marks.includes(i)?"✕":"";
+ b.setAttribute("aria-label",
+ `Row ${Math.floor(i/n)+1}, column ${i%n+1}, territory ${regions[i]+1}, ${b.textContent||"hidden"}`);
+ b.onclick=()=>tap(i);
+ board.appendChild(b);
+ }
+}
+function finished(){
+ return hearts===0||found.length===n;
+}
+function mark(i){
+ if(finished()||found.includes(i)||wrong.includes(i))return;
+ marks=marks.includes(i)?
+ marks.filter(x=>x!==i):[...marks,i];
+ render();save();
+}
+function tap(i){
+ if(finished()||found.includes(i)||wrong.includes(i))return;
+ let now=Date.now();
+ if(last===i&&now-lastTime<350){
+ clearTimeout(timer);last=-1;
+ discover(i);return;
+ }
+ if(last!==-1){
+ clearTimeout(timer);
+ mark(last);
+ }
+ last=i;lastTime=now;
+ timer=setTimeout(()=>{
+ let j=last;last=-1;
+ if(j>=0)mark(j);
+ },350);
+}
+function discover(i){
+ if(finished()||found.includes(i)||wrong.includes(i))return;
+ marks=marks.filter(x=>x!==i);
+ if(cats.includes(i)){
+ found.push(i);
+ message="Purr-fect! You found a kitty! 🐾";
+ }else{
+ wrong.push(i);hearts--;
+ message="Oops! No kitty here.";
+ }
+ if(found.length===n){
+ message="🎉 Level complete! Amazing work!";
+ }else if(hearts===0){
+ message="Out of hearts! Try this puzzle again.";
+ }
+ render();save();
+}
+function hint(){
+ if(finished()||hints<=0)return;
+ clearTimeout(timer);last=-1;
+ let i=cats.find(x=>!found.includes(x));
+ if(i===undefined)return;
+ hints--;discover(i);
+}
+function retry(){
+ if(!finished()&&!confirm("Restart this puzzle?"))return;
+ reset();
+}
+function nextLevel(){
+ if(found.length!==n)return;
+ level++;generate();reset();
+}
+function save(){
+ try{
+ localStorage.setItem(KEY,JSON.stringify({
+ level,n,regions,cats,marks,found,wrong,
+ hearts,hints,message
+ }));
+ }catch(e){
+ el("message").textContent="Progress could not be saved.";
+ }
+}
+function load(){
+ try{
+ let s=JSON.parse(localStorage.getItem(KEY));
+ if(!s||s.regions.length!==s.n*s.n)return false;
+ ({level,n,regions,cats,marks,found,wrong,
+ hearts,hints,message}=s);
+ return true;
+ }catch(e){return false}
+}
+if(load())render();
+else{generate();reset()}
+</script>
+</body>
+</html>
