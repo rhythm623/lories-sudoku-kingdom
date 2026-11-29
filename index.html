@@ -3,265 +3,92 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lorie's Sudoku Kingdom</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lorie's Games</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:linear-gradient(135deg,#ffe4ef,#e9e0ff);
- font-family:system-ui,sans-serif;color:#594268;text-align:center;
+ margin:0;
+ background:linear-gradient(135deg,#ffe4ef,#e8dcff);
+ font-family:system-ui,sans-serif;
+ color:#65466f;
+ text-align:center;
  min-height:100vh;
 }
-main{max-width:450px;margin:auto;padding:14px}
-h1{font-size:26px;margin:8px 0}
-p{margin:8px 0}
-button,select{
- font:inherit;border:0;border-radius:12px;padding:12px;
- background:white;color:#594268;cursor:pointer;
- touch-action:manipulation;
+main{max-width:460px;margin:auto;padding:20px}
+h1{font-size:34px;margin:8px 0}
+.subtitle{font-size:16px;margin-bottom:24px}
+.game{
+ background:white;
+ border-radius:24px;
+ padding:20px;
+ margin:16px 0;
+ box-shadow:0 6px 18px #69466e15;
 }
-button:active{transform:scale(.96)}
-.toolbar{display:flex;gap:8px;justify-content:center;margin:12px 0}
-#board{
- display:grid;grid-template-columns:repeat(9,1fr);
- border:3px solid #74538e;border-radius:8px;
- overflow:hidden;background:white;
+.art{font-size:56px;margin:8px}
+h2{font-size:23px;margin:8px 0}
+p{line-height:1.5}
+.play{
+ display:block;
+ padding:15px;
+ border-radius:14px;
+ color:white;
+ text-decoration:none;
+ font-weight:bold;
+ margin-top:16px;
 }
-.cell{
- aspect-ratio:1;min-width:0;padding:0;border-radius:0;
- border-right:1px solid #dacde6;
- border-bottom:1px solid #dacde6;
- display:flex;align-items:center;justify-content:center;
- font-size:clamp(16px,5vw,24px);
- color:#9252b8;background:white;
-}
-.cell.given{font-weight:bold;background:#f5efff;color:#594268}
-.cell.related{background:#fce7f3}
-.cell.selected{background:#e0b6ff}
-.cell.wrong{color:#d52e58;background:#ffe1e7}
-.notes{
- display:grid;grid-template-columns:repeat(3,1fr);
- width:100%;font-size:9px;line-height:1.1;
-}
-#numbers{
- display:grid;grid-template-columns:repeat(9,1fr);
- gap:4px;margin:12px 0;
-}
-#numbers button{
- padding:12px 0;font-size:20px;font-weight:bold;
- background:#fff;
-}
-.active{background:#b984df;color:white}
-#message{min-height:44px;font-weight:bold}
-.stats{display:flex;justify-content:space-around;
- background:#ffffff99;border-radius:16px;padding:10px}
-footer{font-size:12px;margin:20px 0;opacity:.8}
+.potion{background:#7d62c4}
+.classic{background:#d77eae}
+.cats{background:#52a995}
+footer{font-size:13px;margin:25px 0}
 </style>
 </head>
 <body>
 <main>
-<div style="font-size:48px">👑🐱</div>
-<h1>Lorie's Sudoku Kingdom</h1>
-<p>A little puzzle. A little purr. A lot of love.</p>
-<div class="stats">
-<span>🏆 Wins: <b id="wins">0</b></span>
-<span>💡 Hints: <b id="hints">3</b></span>
-</div>
-<div class="toolbar">
-<select id="difficulty" aria-label="Difficulty">
-<option value="easy">Easy</option>
-<option value="medium">Medium</option>
-<option value="hard">Hard</option>
-</select>
-<button onclick="newGame()">🐾 New Game</button>
-</div>
-<div id="board"></div>
-<div id="numbers"></div>
-<div class="toolbar">
-<button id="noteBtn" onclick="toggleNotes()">✏️ Notes</button>
-<button onclick="erase()">🧽 Erase</button>
-<button onclick="hint()">💡 Hint</button>
-</div>
-<p id="message" aria-live="polite">Pick a square, little kitty!</p>
-<footer>Made especially for Lorie ❤️<br>
-Project 623 • Lorie's Games • v1.0</footer>
+<div style="font-size:65px">👑</div>
+<h1>Lorie's Games</h1>
+<p class="subtitle">
+Your own little gaming kingdom.<br>
+Made especially for you. ❤️
+</p>
+
+<section class="game">
+<div class="art">🧪🍾🧪</div>
+<h2>Potion Kingdom</h2>
+<p>Sort colorful magical potions and
+continue your kingdom adventure!</p>
+<a class="play potion"
+href="https://rhythm623.github.io/lories-potion-kingdom/">
+PLAY POTION KINGDOM
+</a>
+</section>
+
+<section class="game">
+<div class="art">🔢🧩</div>
+<h2>Classic Sudoku</h2>
+<p>Relax with traditional number puzzles.
+Easy, Medium and Hard!</p>
+<a class="play classic" href="Classic.html">
+PLAY CLASSIC SUDOKU
+</a>
+</section>
+
+<section class="game">
+<div class="art">🐱🐾🐈</div>
+<h2>Hidden Cat Kingdom</h2>
+<p>Discover hidden kitties, solve colorful
+territories and protect your three hearts!</p>
+<a class="play cats" href="cats.html">
+PLAY HIDDEN CAT KINGDOM
+</a>
+</section>
+
+<footer>
+❤️ Made with love for Lorie ❤️
+<p>100% Free • No Ads • No Subscriptions</p>
+Project 623 | Project 01<br>
+Lorie's Games • v2.0
+</footer>
 </main>
-<script>
-const KEY="lories-sudoku-v1";
-let puzzle=[],solution=[],values=[],notes=[];
-let selected=-1,noteMode=false,hints=3,wins=0,won=false;
-const el=id=>document.getElementById(id);
-function shuffle(a){
- for(let i=a.length-1;i>0;i--){
-  let j=Math.floor(Math.random()*(i+1));
-  [a[i],a[j]]=[a[j],a[i]];
- }
- return a;
-}
-function valid(b,i,n){
- let r=Math.floor(i/9),c=i%9;
- for(let k=0;k<9;k++){
-  if(b[r*9+k]===n||b[k*9+c]===n)return false;
-  let q=(Math.floor(r/3)*3+Math.floor(k/3))*9+
-   Math.floor(c/3)*3+k%3;
-  if(b[q]===n)return false;
- }
- return true;
-}
-function countSolutions(b,limit=2){
- let best=-1,opts=[];
- for(let i=0;i<81;i++){
-  if(b[i])continue;
-  let a=[1,2,3,4,5,6,7,8,9].filter(n=>valid(b,i,n));
-  if(!a.length)return 0;
-  if(best<0||a.length<opts.length){
-   best=i;opts=a;
-  }
-  if(a.length===1)break;
- }
- if(best<0)return 1;
- let total=0;
- for(let n of opts){
-  b[best]=n;
-  total+=countSolutions(b,limit-total);
-  b[best]=0;
-  if(total>=limit)break;
- }
- return total;
-}
-function generate(){
- let groups=()=>shuffle([0,1,2]).flatMap(g=>
-  shuffle([0,1,2]).map(x=>g*3+x));
- let rows=groups(),cols=groups();
- let digits=shuffle([1,2,3,4,5,6,7,8,9]);
- solution=rows.flatMap(r=>cols.map(c=>
-  digits[(r*3+Math.floor(r/3)+c)%9]));
- puzzle=solution.slice();
- let target={easy:36,medium:44,hard:50}[el("difficulty").value];
- let removed=0;
- for(let i of shuffle([...Array(81).keys()])){
-  let old=puzzle[i];puzzle[i]=0;
-  if(countSolutions(puzzle.slice())===1)removed++;
-  else puzzle[i]=old;
-  if(removed>=target)break;
- }
-}
-function newGame(force=false){
- if(!force&&values.length&&!won&&
- !confirm("Start a new puzzle? Your current puzzle will be replaced."))return;
- generate();
- values=puzzle.slice();
- notes=Array.from({length:81},()=>[]);
- selected=-1;hints=3;won=false;noteMode=false;
- el("message").textContent="A fresh puzzle awaits! 🐱";
- render();save();
-}
-function render(){
- let board=el("board");board.innerHTML="";
- for(let i=0;i<81;i++){
-  let b=document.createElement("button");
-  let r=Math.floor(i/9),c=i%9;
-  b.className="cell";
-  b.setAttribute("aria-label",`Row ${r+1}, column ${c+1}, ${values[i]||"empty"}`);
-  if(puzzle[i])b.classList.add("given");
-  if(selected>=0){
-   let sr=Math.floor(selected/9),sc=selected%9;
-   if(r===sr||c===sc||
-    (Math.floor(r/3)===Math.floor(sr/3)&&
-     Math.floor(c/3)===Math.floor(sc/3)))
-     b.classList.add("related");
-  }
-  if(i===selected)b.classList.add("selected");
-  if(values[i]&&values[i]!==solution[i])
-   b.classList.add("wrong");
-  if(c===2||c===5)b.style.borderRight="2px solid #74538e";
-  if(r===2||r===5)b.style.borderBottom="2px solid #74538e";
-  if(values[i])b.textContent=values[i];
-  else if(notes[i].length){
-   let d=document.createElement("div");d.className="notes";
-   for(let n=1;n<=9;n++){
-    let s=document.createElement("span");
-    s.textContent=notes[i].includes(n)?n:" ";
-    d.appendChild(s);
-   }
-   b.appendChild(d);
-  }
-  b.onclick=()=>{selected=i;render()};
-  board.appendChild(b);
- }
- el("wins").textContent=wins;
- el("hints").textContent=hints;
- el("noteBtn").classList.toggle("active",noteMode);
- el("noteBtn").setAttribute("aria-pressed",noteMode);
-}
-function enter(n){
- if(won||selected<0||puzzle[selected])return;
- if(noteMode){
-  if(values[selected])return;
-  let a=notes[selected];
-  notes[selected]=a.includes(n)?a.filter(x=>x!==n):[...a,n];
- }else{
-  values[selected]=n;notes[selected]=[];
-  el("message").textContent=n===solution[selected]?
-   "Purr-fect! 🐾":"Try another number, kitty!";
- }
- finish();render();save();
-}
-function toggleNotes(){noteMode=!noteMode;render()}
-function erase(){
- if(won||selected<0||puzzle[selected])return;
- values[selected]=0;notes[selected]=[];
- render();save();
-}
-function hint(){
- if(won)return;
- if(hints<=0){
-  el("message").textContent="No hints left for this puzzle!";
-  return;
- }
- if(selected<0||puzzle[selected]||
- values[selected]===solution[selected]){
-  selected=values.findIndex((v,i)=>v!==solution[i]);
- }
- if(selected<0)return;
- values[selected]=solution[selected];
- notes[selected]=[];hints--;
- el("message").textContent="Kitty to the rescue! 🐱";
- finish();render();save();
-}
-function finish(){
- if(!won&&values.every((v,i)=>v===solution[i])){
-  won=true;wins++;
-  el("message").textContent=
-   "🎉 Purr-fect victory! You are the Sudoku Queen! 👑";
- }
-}
-function save(){
- try{
- localStorage.setItem(KEY,JSON.stringify({
-  puzzle,solution,values,notes,hints,wins,won,
-  difficulty:el("difficulty").value
- }));
- }catch(e){
- el("message").textContent="Progress could not be saved on this device.";
- }
-}
-function load(){
- try{
- let s=JSON.parse(localStorage.getItem(KEY));
- if(!s||s.values.length!==81)return false;
- ({puzzle,solution,values,notes,hints,wins,won}=s);
- el("difficulty").value=s.difficulty;
- if(won)el("message").textContent="Welcome back, Sudoku Queen! 👑";
- return true;
- }catch(e){return false}
-}
-for(let n=1;n<=9;n++){
- let b=document.createElement("button");
- b.textContent=n;b.onclick=()=>enter(n);
- el("numbers").appendChild(b);
-}
-if(load())render();else newGame(true);
-</script>
 </body>
 </html>
